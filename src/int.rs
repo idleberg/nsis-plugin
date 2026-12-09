@@ -91,6 +91,11 @@ pub fn str_to_ptr(s: &[Tchar]) -> isize {
 ///
 /// The C recurses; this iterates, which is the same result without a stack
 /// depth proportional to the input.
+///
+/// `myatoi_or` in `pluginapi.c` computes and returns `int`, which is 32 bits on
+/// Win64 too (LLP64). Wrapping shift, add, multiply, negate and OR all agree
+/// modulo 2³², so truncating the `isize` result once at the end yields C's
+/// value: `0x80000000` is `-2147483648` on every target.
 pub fn atoi_or(s: &[Tchar]) -> isize {
 	let mut acc: isize = 0;
 	let mut rest = s;
@@ -98,7 +103,7 @@ pub fn atoi_or(s: &[Tchar]) -> isize {
 		let (v, end) = scan(rest);
 		acc |= v;
 		if at(rest, end) != b'|' as u32 {
-			return acc;
+			return acc as i32 as isize;
 		}
 		rest = &rest[end + 1..];
 	}

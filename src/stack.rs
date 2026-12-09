@@ -285,6 +285,25 @@ mod tests {
 		assert_eq!(inst.nsis().stack.pop_int().unwrap(), 0);
 	}
 
+	/// `popint_or` returns `int`, which is 32 bits on Win64 too, so the high
+	/// bit is a sign bit on every target.
+	#[test]
+	fn pop_int_or_is_32_bit_on_every_target() {
+		let mut inst = TestInstaller::stock();
+		for (input, expected) in [
+			("0x80000000", -2_147_483_648),
+			("0xFFFFFFFF", -1),
+			("0x80000000|1", -2_147_483_647),
+			("4294967295", -1),
+			("037777777777", -1),
+			// C wraps 2147483649 to -2147483647 before negating.
+			("-2147483649", 2_147_483_647),
+		] {
+			inst.push(input);
+			assert_eq!(inst.nsis().stack.pop_int_or().unwrap(), expected, "{input}");
+		}
+	}
+
 	#[test]
 	fn pushes_integers_as_scripts_expect() {
 		let mut inst = TestInstaller::stock();
