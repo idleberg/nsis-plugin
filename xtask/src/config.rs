@@ -20,20 +20,12 @@ pub struct Config {
 	/// the comment in `dist.toml`.
 	#[serde(default, rename = "size-budget")]
 	pub size_budget: BTreeMap<String, BTreeMap<String, u64>>,
-	/// Per-package ceilings, keyed by package, toolchain and variant. A
-	/// package listed here uses only these: a `std` plug-in is a different
-	/// size class, and falling back to the shared `no_std` ceiling would only
-	/// ever fail.
-	#[serde(default, rename = "package-size-budget")]
-	pub package_size_budget: BTreeMap<String, BTreeMap<String, BTreeMap<String, u64>>>,
 }
 
 impl Config {
 	/// The size ceiling for one build, if `dist.toml` sets one.
-	pub fn budget(&self, package: &str, toolchain: Toolchain, variant: Variant) -> Option<u64> {
-		self.package_size_budget
-			.get(package)
-			.unwrap_or(&self.size_budget)
+	pub fn budget(&self, toolchain: Toolchain, variant: Variant) -> Option<u64> {
+		self.size_budget
 			.get(toolchain.as_str())?
 			.get(variant.nsis_target())
 			.copied()
@@ -72,5 +64,31 @@ impl Config {
 		let config: Config = toml::from_str(&text)
 			.map_err(|e| format!("could not parse {}: {e}", path.display()))?;
 		Ok(config)
+	}
+}
+
+#[cfg(test)]
+mod tests {
+	use super::*;
+
+	#[test]
+	fn budget_is_looked_up_by_toolchain_and_variant() {
+		let config: Config = toml::from_str(
+			r#"
+			[dist]
+			packages = ["hello"]
+			variants = ["x86-unicode"]
+
+			[size-budget.gnu]
+			x86-unicode = 2
+
+			[size-budget.msvc]
+			x86-unicode = 1
+			"#,
+		)
+		.unwrap();
+		assert_eq!(config.budget(Toolchain::Gnu, Variant::X86Unicode), Some(2));
+		assert_eq!(config.budget(Toolchain::Msvc, Variant::X86Unicode), Some(1));
+		assert_eq!(config.budget(Toolchain::Gnu, Variant::Amd64Unicode), None);
 	}
 }

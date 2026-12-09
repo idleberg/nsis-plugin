@@ -138,7 +138,6 @@ impl Args {
 
 /// One DLL copied into `Plugins/`.
 struct Built {
-	package: String,
 	name: String,
 	bytes: u64,
 }
@@ -280,7 +279,6 @@ fn dist(args: Args) -> Res<()> {
 			let bytes = fs::metadata(&target_path)?.len();
 			println!("   {} ({bytes} bytes)", target_path.display());
 			built.entry(variant).or_default().push(Built {
-				package: plugin.package.clone(),
 				name: file_name.to_string_lossy().into_owned(),
 				bytes,
 			});
@@ -353,13 +351,8 @@ fn check_budget(
 ) -> Res<()> {
 	let mut over = Vec::new();
 	for (variant, files) in built {
-		for Built {
-			package,
-			name,
-			bytes,
-		} in files
-		{
-			let Some(budget) = config.budget(package, toolchain, *variant) else {
+		for Built { name, bytes } in files {
+			let Some(budget) = config.budget(toolchain, *variant) else {
 				continue;
 			};
 			if *bytes > budget {
@@ -393,7 +386,7 @@ fn size(args: Args) -> Res<()> {
 		for plugin in plugins.iter().filter(|p| p.supports(variant)) {
 			let package = &plugin.package;
 			let dll = dll_path(&root, variant.rust_target(toolchain), &plugin.lib);
-			let budget = config.budget(package, toolchain, variant);
+			let budget = config.budget(toolchain, variant);
 			match fs::metadata(&dll) {
 				Ok(meta) => {
 					let bytes = meta.len();
@@ -479,11 +472,7 @@ fn smoke(args: Args) -> Res<()> {
 
 	let log = out_dir.join("smoke.log");
 	let _ = fs::remove_file(&log);
-	let status = Command::new("wine")
-		.arg(&installer)
-		.arg("/S")
-		.arg(format!("/LOG={}", log.display()))
-		.status()?;
+	let status = Command::new("wine").arg(&installer).arg("/S").status()?;
 	if !status.success() {
 		return Err("installer exited non-zero".into());
 	}
