@@ -73,7 +73,6 @@ edition = "2024"
 rust-version = "1.85"
 
 [workspace.dependencies.nsis-plugin]
-version = "0.1.0"
 path = "."
 default-features = false
 

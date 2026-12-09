@@ -15,12 +15,12 @@ crate-type = ["cdylib"]
 path = "Contrib/{{crate_name}}/lib.rs"
 
 [dependencies]
-nsis-plugin = { version = "0.1", default-features = false, features = ["mem-intrinsics"] }
+nsis-plugin = { version = "0.2", default-features = false, features = ["mem-intrinsics"] }
 
 [dev-dependencies]
 # The fake-installer harness, for `cargo test` only, so it never lands in a
 # shipped DLL.
-nsis-plugin = { version = "0.1", default-features = false, features = ["testing"] }
+nsis-plugin = { version = "0.2", default-features = false, features = ["testing"] }
 
 [features]
 default = ["unicode"]
