@@ -45,6 +45,14 @@ run = [
   "cargo test -p nsis-plugin --no-default-features --features ansi",
 ]
 
+[tasks."test:wine"]
+description = "Run the Windows-only allocator test under Wine (i686)"
+# No `mem-intrinsics`: the test binary links std and the CRT, which define
+# memcpy and friends too. Needs a DWARF-unwinding i686 mingw (Debian/Ubuntu
+# have one; Homebrew's is SJLJ and cannot link a std binary for this target).
+env = { CARGO_TARGET_I686_PC_WINDOWS_GNU_RUNNER = "wine", WINEDEBUG = "-all" }
+run = "cargo test -p nsis-plugin --target i686-pc-windows-gnu --no-default-features --features unicode --test allocator"
+
 [tasks.targets]
 description = "Show the build matrix and the Rust targets it maps to"
 run = "cargo xtask targets"

@@ -40,6 +40,7 @@ mise run checks           # format:check + lint + test
 mise run format           # cargo fmt --all
 mise run lint             # clippy, both character widths + the Windows target
 mise run test             # host tests, both character widths
+mise run test:wine        # Windows-only allocator test under Wine (Linux)
 mise run targets          # show the build matrix
 mise run dist             # build every variant into dist/Plugins/
 mise run size             # DLL sizes against their budgets

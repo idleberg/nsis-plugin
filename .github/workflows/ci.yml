@@ -141,6 +141,35 @@ jobs:
         if: always()
         run: cat dist/smoke/smoke.log || true
 
+  # The allocator's over-aligned path is Windows-only and no installer
+  # reaches it, so it gets its own test binary, run under Wine.
+  wine-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up mise
+        uses: jdx/mise-action@2d8d4cafcbd33be2ea37d2b6f5ad595363d1f1ca # v5.1.1
+
+      - name: Install build and run dependencies
+        run: |
+          sudo dpkg --add-architecture i386
+          sudo apt-get update
+          sudo apt-get install -y mingw-w64 wine wine32
+
+      - name: Install Rust target
+        run: rustup target add i686-pc-windows-gnu
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          key: wine-test
+
+      - name: Run the allocator test
+        run: mise run test:wine
+
   # arm64 has no makensis and no exehead yet, so this only proves it compiles
   # and links. It is opt-in for users and non-blocking here for the same reason.
   arm64:
