@@ -317,9 +317,12 @@ flag_accessors! {
 #[cfg(test)]
 mod tests {
 	use alloc::string::String;
+	use core::ffi::c_int;
 
+	use crate::raw::{Hmodule, NSISPIAPIVER_1_0, NsisPluginCallback};
 	use crate::tchar::Tchar;
 	use crate::testing::TestInstaller;
+	use crate::{Error, rt};
 
 	/// Stands in for the exehead's `validate_filename`: drops every `:` in
 	/// place, shortening the string as the real one does.
@@ -348,5 +351,72 @@ mod tests {
 		let name: String = "a:".repeat(2000);
 		let clean = inst.nsis().validate_filename(&name).unwrap();
 		assert_eq!(clean, "a".repeat(2000));
+	}
+
+	/// A fake handle; `register_callback` only checks it for null and passes
+	/// it through.
+	const MODULE: usize = 0x1000;
+
+	/// Stands in for the exehead's `RegisterPluginCallback`, returning `R`.
+	unsafe extern "system" fn register<const R: c_int>(
+		module: Hmodule,
+		_: NsisPluginCallback,
+	) -> c_int {
+		assert_eq!(module as usize, MODULE);
+		R
+	}
+
+	unsafe extern "C" fn unload(_: c_int) -> usize {
+		0
+	}
+
+	#[test]
+	fn register_callback_requires_api_version_1_0() {
+		let mut inst = TestInstaller::stock();
+		inst.flags_mut().plugin_api_version = NSISPIAPIVER_1_0 - 1;
+		inst.extra_mut().register_plugin_callback = Some(register::<0>);
+
+		assert_eq!(
+			inst.nsis().register_callback(unload),
+			Err(Error::UnsupportedApiVersion {
+				found: NSISPIAPIVER_1_0 - 1,
+				required: NSISPIAPIVER_1_0
+			})
+		);
+	}
+
+	#[test]
+	fn register_callback_requires_the_installer_function() {
+		let mut inst = TestInstaller::stock();
+		assert_eq!(
+			inst.nsis().register_callback(unload),
+			Err(Error::Unavailable("RegisterPluginCallback"))
+		);
+	}
+
+	/// The module handle is process-global and tests run in parallel, so every
+	/// case that reads it lives in this one test, which restores it to null
+	/// (what every other test sees, since `DllMain` never runs on the host).
+	#[test]
+	fn register_callback_maps_the_installer_result() {
+		let mut inst = TestInstaller::stock();
+		let mut call = |f| {
+			inst.extra_mut().register_plugin_callback = Some(f);
+			inst.nsis().register_callback(unload)
+		};
+
+		let no_handle = call(register::<0>);
+		rt::set_hinstance(MODULE as Hmodule);
+		let results = [
+			call(register::<0>),
+			call(register::<1>),
+			call(register::<-1>),
+		];
+		rt::set_hinstance(core::ptr::null_mut());
+
+		assert_eq!(no_handle, Err(Error::Unavailable("HINSTANCE")));
+		// `extra_parameters::RegisterPluginCallback` in `Source/exehead/api.h`:
+		// 0 is success, 1 is already registered, < 0 is an error.
+		assert_eq!(results, [Ok(()), Ok(()), Err(Error::Failed)]);
 	}
 }
