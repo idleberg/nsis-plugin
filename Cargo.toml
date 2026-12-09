@@ -54,7 +54,6 @@ default = [
     "mem-intrinsics",
 ]
 mem-intrinsics = []
-std = []
 testing = []
 unicode = []
 

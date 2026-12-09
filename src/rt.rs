@@ -54,19 +54,6 @@ pub fn abort() -> ! {
 	loop {}
 }
 
-/// Ends the process. Host builds defer to the standard abort.
-#[cfg(all(not(target_os = "windows"), feature = "std"))]
-pub fn abort() -> ! {
-	std::process::abort()
-}
-
-/// Ends the process. Host `no_std` builds have nothing better than a spin.
-#[cfg(all(not(target_os = "windows"), not(feature = "std")))]
-pub fn abort() -> ! {
-	#[allow(clippy::empty_loop, reason = "no_std host build has no abort")]
-	loop {}
-}
-
 // -- Unwinding stubs --------------------------------------------------------
 //
 // The precompiled `core` and `alloc` carry unwind tables that name
@@ -92,6 +79,7 @@ pub fn abort() -> ! {
 /// Not meant to be called; it exists so the generated stubs stay one line
 /// each. Aborting is the honest answer — a plug-in has no unwinder.
 #[doc(hidden)]
+#[cfg(target_os = "windows")]
 pub fn unwind_unreachable() -> ! {
 	abort()
 }

@@ -52,14 +52,11 @@
 //! `String`/`&str` and converts at the boundary. 64-bit NSIS targets are always
 //! Unicode, so the build matrix is four combinations, not eight.
 
-#![cfg_attr(not(any(test, feature = "std")), no_std)]
+#![cfg_attr(not(test), no_std)]
 #![warn(missing_docs)]
 #![warn(clippy::undocumented_unsafe_blocks)]
 
 extern crate alloc;
-
-#[cfg(all(feature = "std", not(test)))]
-extern crate std;
 
 use alloc::string::String;
 use core::ffi::c_int;
