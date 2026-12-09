@@ -1,0 +1,46 @@
+name: Install mingw-w64 and Wine
+description: >
+  The win32-threaded mingw-w64 GCCs for i686 and x86_64, and Wine for running
+  32-bit installers, with the downloaded packages kept in the Actions cache.
+
+# Some runners get the Azure Ubuntu mirror throttled to a crawl, which once
+# stalled a job for six hours. Two defences: --no-install-recommends cuts the
+# download from ~565 MB to ~275 MB (Wine recommends i386 Mesa, LLVM, GTK and
+# GStreamer, none of which a silent installer touches), and the .debs come from
+# the Actions cache instead of the mirror once one run has fetched them.
+
+runs:
+  using: composite
+  steps:
+    # Keyed on the runner image, whose ImageOS and ImageVersion the hosted
+    # runners set in the environment (the `env` context cannot see them). A new
+    # image restores the previous image's packages, so apt fetches only what
+    # was updated in between.
+    - name: Compute the cache key
+      id: key
+      shell: bash
+      run: |
+        echo "prefix=apt-mingw-wine-$ImageOS-" >> "$GITHUB_OUTPUT"
+        echo "key=apt-mingw-wine-$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+
+    - name: Restore downloaded packages
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/apt-archives
+        key: ${{ steps.key.outputs.key }}
+        restore-keys: ${{ steps.key.outputs.prefix }}
+
+    - name: Install packages
+      shell: bash
+      run: |
+        sudo dpkg --add-architecture i386
+        sudo apt-get update
+        mkdir -p ~/apt-archives/partial
+        sudo apt-get install -y --no-install-recommends \
+          -o Dir::Cache::Archives="$HOME/apt-archives" \
+          gcc-mingw-w64-i686-win32 gcc-mingw-w64-x86-64-win32 wine wine32:i386
+        # Drop .debs superseded since the restored cache was saved, then hand
+        # the directory back: apt leaves its lock and partial/ root-only, and
+        # the cache is saved as the runner user.
+        sudo apt-get autoclean -o Dir::Cache::Archives="$HOME/apt-archives"
+        sudo chown -R "$USER" ~/apt-archives
