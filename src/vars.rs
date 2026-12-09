@@ -13,6 +13,7 @@
 )]
 
 use alloc::string::String;
+use core::marker::PhantomData;
 
 use crate::error::{Error, Result};
 use crate::int;
@@ -100,20 +101,27 @@ impl Var {
 }
 
 /// Handle to the installer's `variables` array.
-pub struct Variables {
+pub struct Variables<'a> {
 	base: *mut Tchar,
 	string_size: usize,
+	/// Ties the handle to the installer's array it points into.
+	installer: PhantomData<&'a mut Tchar>,
 }
 
-impl Variables {
+impl Variables<'_> {
 	/// Wraps the `variables` and `string_size` arguments of a plug-in export.
 	///
 	/// # Safety
 	/// `base` must be the `variables` pointer the installer passed, pointing at
-	/// [`VAR_COUNT`] × `string_size` characters, and must outlive the result.
+	/// [`VAR_COUNT`] × `string_size` characters, and must outlive the result;
+	/// nothing checks `'a`, the caller picks it.
 	#[must_use]
 	pub unsafe fn from_raw(base: *mut Tchar, string_size: usize) -> Self {
-		Self { base, string_size }
+		Self {
+			base,
+			string_size,
+			installer: PhantomData,
+		}
 	}
 
 	/// The calling installer's `NSIS_MAX_STRLEN`, in characters.

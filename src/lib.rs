@@ -89,22 +89,26 @@ pub use crate::vars::{VAR_COUNT, Var, Variables};
 /// Everything a plug-in export receives, in one place.
 ///
 /// Constructed for you by [`nsis_fn!`]; the equivalent of `EXDLL_INIT()`.
-pub struct Nsis {
+///
+/// `'a` is the plug-in call, or the test installer it was borrowed from:
+/// every pointer in here is the installer's, so none of it may outlive that.
+pub struct Nsis<'a> {
 	/// The installer's argument stack.
-	pub stack: Stack,
+	pub stack: Stack<'a>,
 	/// The installer's 25 user variables.
-	pub vars: Variables,
+	pub vars: Variables<'a>,
 	/// The installer's parent window.
 	pub hwnd: Hwnd,
 	extra: *mut ExtraParameters,
 }
 
-impl Nsis {
+impl Nsis<'_> {
 	/// Builds an `Nsis` from the five arguments of a plug-in export.
 	///
 	/// # Safety
 	/// All five arguments must be exactly what the installer passed, and the
-	/// result must not outlive the call.
+	/// result must not outlive the call. Nothing checks `'a`: the caller picks
+	/// it, and the borrow checker enforces only what it is told.
 	#[must_use]
 	pub unsafe fn from_raw(
 		hwnd: Hwnd,
@@ -245,7 +249,7 @@ macro_rules! flag_accessors {
 		$(#[$attr:meta])*
 		$get:ident / $set:ident => $field:ident : bool
 	),* $(,)?) => {
-		impl Nsis {$(
+		impl Nsis<'_> {$(
 			$(#[$attr])*
 			#[must_use]
 			pub fn $get(&self) -> bool {
@@ -264,7 +268,7 @@ macro_rules! flag_accessors {
 		$(#[$attr:meta])*
 		$get:ident / $set:ident => $field:ident : int
 	),* $(,)?) => {
-		impl Nsis {$(
+		impl Nsis<'_> {$(
 			$(#[$attr])*
 			#[must_use]
 			pub fn $get(&self) -> c_int {

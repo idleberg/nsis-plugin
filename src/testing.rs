@@ -89,8 +89,46 @@ impl TestInstaller {
 	///
 	/// The result borrows `self` for as long as it is alive; the exclusive
 	/// borrow is what keeps that honest.
+	///
+	/// ```
+	/// # use nsis_plugin::testing::TestInstaller;
+	/// let mut inst = TestInstaller::stock();
+	/// let nsis = inst.nsis();
+	/// # let _ = nsis;
+	/// let stack = inst.nsis().stack;
+	/// # let _ = stack;
+	/// ```
+	///
+	/// An `Nsis`, or a field moved out of one, cannot outlive the installer:
+	///
+	/// ```compile_fail
+	/// # use nsis_plugin::testing::TestInstaller;
+	/// let nsis = {
+	///     let mut inst = TestInstaller::stock();
+	///     inst.nsis()
+	/// };
+	/// # let _ = nsis;
+	/// ```
+	///
+	/// ```compile_fail
+	/// # use nsis_plugin::testing::TestInstaller;
+	/// let stack = {
+	///     let mut inst = TestInstaller::stock();
+	///     inst.nsis().stack
+	/// };
+	/// # let _ = stack;
+	/// ```
+	///
+	/// ```compile_fail
+	/// # use nsis_plugin::testing::TestInstaller;
+	/// let vars = {
+	///     let mut inst = TestInstaller::stock();
+	///     inst.nsis().vars
+	/// };
+	/// # let _ = vars;
+	/// ```
 	#[must_use]
-	pub fn nsis(&mut self) -> Nsis {
+	pub fn nsis(&mut self) -> Nsis<'_> {
 		// SAFETY: every pointer below is into a `Box` owned by `self`, which
 		// `&mut self` keeps alive and exclusive for the returned value's use.
 		unsafe {

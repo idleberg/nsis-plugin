@@ -14,6 +14,7 @@
 
 use alloc::string::String;
 use alloc::vec::Vec;
+use core::marker::PhantomData;
 
 use crate::error::{Error, Result};
 use crate::int;
@@ -25,21 +26,27 @@ use crate::tchar::{self, Tchar};
 ///
 /// Obtained from [`Nsis::stack`](crate::Nsis::stack); not constructed directly
 /// outside of tests.
-pub struct Stack {
+pub struct Stack<'a> {
 	top: *mut *mut StackNode,
 	string_size: usize,
+	/// Ties the handle to the installer's stack it points into.
+	installer: PhantomData<&'a mut StackNode>,
 }
 
-impl Stack {
+impl Stack<'_> {
 	/// Wraps the `stacktop` and `string_size` arguments of a plug-in export.
 	///
 	/// # Safety
 	/// `top` must be the `stacktop` pointer the installer passed, and
 	/// `string_size` its `string_size` argument. The stack must outlive the
-	/// returned value.
+	/// returned value; nothing checks `'a`, the caller picks it.
 	#[must_use]
 	pub unsafe fn from_raw(top: *mut *mut StackNode, string_size: usize) -> Self {
-		Self { top, string_size }
+		Self {
+			top,
+			string_size,
+			installer: PhantomData,
+		}
 	}
 
 	/// The calling installer's `NSIS_MAX_STRLEN`, in characters.
