@@ -140,7 +140,11 @@ jobs:
 
   # The allocator's over-aligned path is Windows-only and no installer
   # reaches it, so it gets its own test binary, run under Wine.
+  #
+  # Waits for the gnu matrix job only so that job fills the mingw-wine package
+  # cache first: started in parallel, a cold cache sends both to the mirror.
   wine-test:
+    needs: matrix
     runs-on: ubuntu-latest
 
     steps:
