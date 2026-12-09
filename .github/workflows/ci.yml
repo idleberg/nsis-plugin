@@ -63,7 +63,7 @@ jobs:
 
       - name: Install mingw-w64
         if: matrix.toolchain == 'gnu'
-        run: sudo apt-get update && sudo apt-get install -y mingw-w64
+        uses: ./.github/actions/mingw-wine
 
       - name: Install Rust targets
         run: rustup target add ${{ matrix.targets }}
@@ -109,10 +109,7 @@ jobs:
         uses: jdx/mise-action@2d8d4cafcbd33be2ea37d2b6f5ad595363d1f1ca # v5.1.1
 
       - name: Install build and run dependencies
-        run: |
-          sudo dpkg --add-architecture i386
-          sudo apt-get update
-          sudo apt-get install -y mingw-w64 wine wine32
+        uses: ./.github/actions/mingw-wine
 
       # large-strings rebuilds makensis and the exehead stubs together, which
       # is what NSIS_MAX_STRLEN=8192 requires.
@@ -154,10 +151,7 @@ jobs:
         uses: jdx/mise-action@2d8d4cafcbd33be2ea37d2b6f5ad595363d1f1ca # v5.1.1
 
       - name: Install build and run dependencies
-        run: |
-          sudo dpkg --add-architecture i386
-          sudo apt-get update
-          sudo apt-get install -y mingw-w64 wine wine32
+        uses: ./.github/actions/mingw-wine
 
       - name: Install Rust target
         run: rustup target add i686-pc-windows-gnu
