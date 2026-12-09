@@ -87,14 +87,15 @@ let mut inst = TestInstaller::long_string();
 ## Size
 
 The release profile is tuned for size because this DLL is embedded in every
-installer built with it. `mise run size` fails past `SIZE_BUDGET` (65536 bytes
-by default).
+installer built with it. `mise run size` fails when a DLL exceeds its budget:
+65536 bytes for the x86 variants, 24576 bytes for the others. `SIZE_BUDGET`
+overrides both.
 
 32-bit GNU builds are legitimately larger than 64-bit ones: rustc's
 `rsbegin.o` on `i686-pc-windows-gnu` pulls in libgcc_eh, the UCRT and
 winpthreads for DWARF unwinding that `panic = "abort"` never uses. x86_64 and
-all the MSVC targets do not have the problem. Set a tighter `SIZE_BUDGET` for
-the release artifacts.
+all the MSVC targets do not have the problem. Set `SIZE_BUDGET=24576` for MSVC
+release artifacts.
 
 ## License
 

@@ -58,15 +58,18 @@ done
 '''
 
 [tasks.size]
-description = "Report DLL sizes, and fail if any exceeds SIZE_BUDGET"
+description = "Report DLL sizes, and fail if any exceeds its budget"
 run = '''
 set -eu
 # A plug-in DLL is embedded in every installer built with it, so size creep is
 # worth failing a build over. i686-pc-windows-gnu is legitimately large: see
-# the README.
-BUDGET="${SIZE_BUDGET:-65536}"
+# the README. SIZE_BUDGET, when set, overrides every variant's budget.
 status=0
 for dll in "$DIST"/*/*.dll; do
+  case "$(basename "$(dirname "$dll")")" in
+    x86-*) BUDGET="${SIZE_BUDGET:-65536}" ;;
+    *)     BUDGET="${SIZE_BUDGET:-24576}" ;;
+  esac
   bytes=$(wc -c < "$dll")
   if [ "$bytes" -gt "$BUDGET" ]; then
     echo "OVER BUDGET  $dll  $bytes > $BUDGET"
