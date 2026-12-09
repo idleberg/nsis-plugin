@@ -9,7 +9,7 @@ include = [
 ]
 autoexamples = false
 description = "Write NSIS plug-ins in Rust, correct across every NSIS build variant"
-homepage = "https://github.com/idleberg/nsis-plugin"
+homepage = "https://github.com/idleberg/nsis-plugin#readme"
 documentation = "https://docs.rs/nsis-plugin"
 readme = "README.md"
 keywords = [
